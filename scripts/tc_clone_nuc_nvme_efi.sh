@@ -8,11 +8,11 @@ ROOT="/"
 FS_TYPE="ext4"
 
 DISK=nvme0n1
-EFI_PART="nvme0n1p1"
-ROOT_PART="nvme0n1p2"
-VAR_PART="nvme0n1p3"
-SWAP_PART="nvme0n1p4"
-HOME_PART="nvme0n1p5"
+EFI_PART="nvme0n1p1" #128M
+ROOT_PART="nvme0n1p2" #20G
+VAR_PART="nvme0n1p3" #15G
+SWAP_PART="nvme0n1p4" #8G
+HOME_PART="nvme0n1p5" #full
 
 while getopts m:i:p:r:s:d:f:b flag
 do
