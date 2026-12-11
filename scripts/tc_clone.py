@@ -22,9 +22,6 @@ class TelecasterClone:
 
     parts = [
         {"name": "root", "id": 2, "path": "/"},
-        {"name": "efi", "id": 1, "path": "/boot/efi/"},
-        {"name": "var", "id": 3, "path": "/var/"},
-        {"name": "home", "id": 5, "path": "/home/"},
         {"name": "swap", "id": 4, "path": None},
         ]
 
@@ -44,7 +41,15 @@ class TelecasterClone:
         self.sata = args["sata"]
         self.nvme = args["nvme"]
         self.clone_dir = "/mnt/" + self.id
-        self.parts = {}
+        # self.parts = {}
+        if self.efi:
+            self.parts.append({"name": "efi", "id": 1, "path": "/boot/efi/"})
+        self.home = args["home"]
+        if self.home:
+            self.parts.append({"name": "home", "id": 5, "path": "/home/"})
+        self.var = args["var"]
+        if self.var:
+            self.parts.append({"name": "var", "id": 3, "path": "/var/"})
 
         os.makedirs(self.clone_dir)
 
@@ -85,12 +90,14 @@ class TelecasterClone:
         command = ["mount", self.parts["root"], self.root_dir]
         self.exec(command)
         efi_path = self.root_dir + "/boot/efi"
-        if not os.path.exists(efi_path):
+        if self.efi and not os.path.exists(efi_path):
             os.makedirs(efi_path)
-        command = ["mount", self.parts["var"], self.root_dir + "/var"]
-        self.exec(command)
-        command = ["mount", self.parts["home"], self.root_dir + "/home"]
-        self.exec(command)
+        if self.home:
+            command = ["mount", self.parts["var"], self.root_dir + "/var"]
+            self.exec(command)
+        if self.var:
+            command = ["mount", self.parts["home"], self.root_dir + "/home"]
+            self.exec(command)
 
     def sync(self):
         base_command = ["rsync", "-a", "--delete", "--one-file-system"]
@@ -105,20 +112,23 @@ class TelecasterClone:
         command = base_command + [self.master + ":" + path, self.root_dir + path]
         self.exec(command)
 
-        print("rsyncing efi...")
-        path = "/boot/efi/"
-        command = base_command + [self.master + ":" + path, self.root_dir + path]
+        if self.efi:
+            print("rsyncing efi...")
+            path = "/boot/efi/"
+            command = base_command + [self.master + ":" + path, self.root_dir + path]
 
-        print("rsyncing var...")
-        path = "/var/"
-        rsync -a --one-file-system --delete $MASTER:$ROOT/var/ $CLONE
-        command = base_command + [self.master + ":" + path, self.root_dir + path]
+        if self.var:
+            print("rsyncing var...")
+            path = "/var/"
+            rsync -a --one-file-system --delete $MASTER:$ROOT/var/ $CLONE
+            command = base_command + [self.master + ":" + path, self.root_dir + path]
 
-        print("rsyncing home...")
-        path = "/home/"
-        command = base_command
-            +
-            + [self.master + ":" + path, self.root_dir + path]
+        if self.home:
+            print("rsyncing home...")
+            path = "/home/"
+            command = base_command
+                +
+                + [self.master + ":" + path, self.root_dir + path]
 
 def main():
     description ="""Clone a TeleCaster system from the network onto a fresh disk accessible from a local rescue OS"""
@@ -132,6 +142,8 @@ def main():
     parser.add_argument("--sata", help="use SATA disk", action="store_true")
     parser.add_argument("--nvme", help="use NVME disk", action="store_true")
     parser.add_argument("--efi", help="use EFI boot", action="store_true")
+    parser.add_argument("--var", help="var partition", action="store_true")
+    parser.add_argument("--home", help="home partition", action="store_true")
     parser.add_argument("--partition_file", nargs="?", help="path of a partition file descriptor (sdisk)")
 
     args = vars(parser.parse_args())
